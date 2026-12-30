@@ -17,7 +17,8 @@ A Python-based screen-capture and OCR utility that extracts text from non-copyab
    cli.py (orchestration, exit codes, logging)
     ├──▶ capture.py   ──▶ Host display capture / ROI selector (XDG desktop portal)
     ├──▶ ocr.py       ──▶ Preprocessing + ML OCR engine (RapidOCR)
-    └──▶ clipboard.py ──▶ System clipboard writer (wl-clipboard)
+    ├──▶ clipboard.py ──▶ System clipboard writer (wl-clipboard)
+    └──▶ feedback.py  ──▶ Window that flashes green / yellow / red for confidence (tkinter)
 ```
 
 ### Data Flow & Contracts
@@ -40,18 +41,20 @@ screen-ocr-clipboard/
 │       ├── cli.py             # Console entrypoint (`screen-ocr`)
 │       ├── capture.py         # Screenshot & ROI selection adapters
 │       ├── ocr.py             # Model loading, preprocessing, inference
-│       └── clipboard.py       # Clipboard adapters
+│       ├── clipboard.py       # Clipboard adapters
+│       └── feedback.py        # Confidence window
 ├── tests/
 │   ├── fixtures/              # Sample screenshots (dark mode, dense UI, small ROI)
 │   ├── test_capture.py
 │   ├── test_cli.py
 │   ├── test_clipboard.py
+│   ├── test_feedback.py
 │   └── test_ocr.py
 └── scripts/
     ├── check_capture.py       # Manual capture check on a live desktop
     ├── check_clipboard.py     # Manual clipboard check on a live desktop
     ├── check_ocr.py           # Print the text found in each fixture
-    ├── check_pipeline.py      # Take a screenshot and print its text
+    ├── check_pipeline.py      # Take a screenshot and copy its text
     └── benchmark.py           # Latency & character-error-rate checks
 ```
 
@@ -82,7 +85,7 @@ Check the live clipboard (yours is put back afterwards, as plain text if it was 
 python scripts/check_clipboard.py
 ```
 
-Take a screenshot and print its text (add `--screen` to read every monitor):
+Take a screenshot, then print its text and copy it to the clipboard (add `--screen` to read every monitor):
 
 ```bash
 python scripts/check_pipeline.py
@@ -107,6 +110,6 @@ cd ~ && screen-ocr --help
 - [x] **M1 — Capture Verification:** Implement `capture.py` and verify full-screen, ROI/region selection, cancellation handling, and DPI scaling on the host display server.
 - [x] **M2 — Clipboard Verification:** Implement `clipboard.py` and verify clipboard writes plus guards against empty or accidental overwrites.
 - [x] **M3 — OCR Verification:** Implement `ocr.py` and evaluate latency/accuracy against `tests/fixtures/` (dark mode, small fonts, padded crops).
-- [ ] **M4 — Capture → OCR:** Connect `capture.py` into `ocr.py` and inspect extracted text + confidence scores before touching the clipboard.
+- [x] **M4 — Capture → OCR:** Connect `capture.py` into `ocr.py` and inspect extracted text + confidence scores before touching the clipboard.
 - [ ] **M5 — OCR → Clipboard:** Wire OCR outputs into `clipboard.py` with confidence filtering and formatting rules.
 - [ ] **M6 — End-to-End Loop & Packaging:** Complete the `capture → ocr → clipboard` CLI flow, verify `pyproject.toml` console script installation from outside the repo, and add a desktop shortcut.
