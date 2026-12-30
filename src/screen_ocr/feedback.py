@@ -46,12 +46,21 @@ def message_for(confidence: float, copied: bool) -> str:
 
 def flash(confidence: float, copied: bool) -> None:
     """Flash the result on the current monitor, and return once it has closed."""
+    _open(style_for(confidence), message_for(confidence, copied))
+
+
+def flash_error(message: str) -> None:
+    """Flash an error, which is the only sign of it when there is no terminal."""
+    _open(RED, message)
+
+
+def _open(style: Style, message: str) -> None:
     try:
         import tkinter
     except ImportError as error:
         raise FeedbackError("tkinter was not found. Install the python3-tk package.") from error
     try:
-        _show(tkinter, style_for(confidence), message_for(confidence, copied))
+        _show(tkinter, style, message)
     except tkinter.TclError as error:
         raise FeedbackError(f"Could not show the result: {error}") from error
 
@@ -74,6 +83,7 @@ def _show(tkinter, style: Style, message: str) -> None:
             font=("sans-serif", -18, "bold"),  # Fonts are scaled already, unlike padding.
             padx=round(24 * scale),
             pady=round(14 * scale),
+            wraplength=round(500 * scale),
         )
         label.pack()
 

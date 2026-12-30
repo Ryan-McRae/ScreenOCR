@@ -35,6 +35,8 @@ screen-ocr-clipboard/
 ├── pyproject.toml
 ├── README.md
 ├── AGENTS.md                  # Coding-agent guardrails & conventions
+├── docs/
+│   └── ci-cd.md               # How to set up CI and releases
 ├── src/
 │   └── screen_ocr/
 │       ├── __init__.py
@@ -42,21 +44,40 @@ screen-ocr-clipboard/
 │       ├── capture.py         # Screenshot & ROI selection adapters
 │       ├── ocr.py             # Model loading, preprocessing, inference
 │       ├── clipboard.py       # Clipboard adapters
-│       └── feedback.py        # Confidence window
+│       ├── feedback.py        # Confidence window
+│       └── shortcut.py        # GNOME keyboard shortcut
 ├── tests/
 │   ├── fixtures/              # Sample screenshots (dark mode, dense UI, small ROI)
 │   ├── test_capture.py
 │   ├── test_cli.py
 │   ├── test_clipboard.py
 │   ├── test_feedback.py
-│   └── test_ocr.py
+│   ├── test_ocr.py
+│   └── test_shortcut.py
 └── scripts/
     ├── check_capture.py       # Manual capture check on a live desktop
     ├── check_clipboard.py     # Manual clipboard check on a live desktop
     ├── check_ocr.py           # Print the text found in each fixture
-    ├── check_pipeline.py      # Take a screenshot and copy its text
+    ├── check_pipeline.py      # Same as the `screen-ocr` command
     └── benchmark.py           # Latency & character-error-rate checks
 ```
+
+## Usage
+
+Needs Ubuntu or another Linux desktop with Wayland, plus `wl-clipboard` and `python3-tk`. The keyboard shortcut needs GNOME.
+
+```bash
+screen-ocr                     # Select an area and copy its text
+screen-ocr --screen            # Read every monitor
+screen-ocr --dry-run           # Print the text without copying it
+screen-ocr --min-confidence 0.9
+screen-ocr --install-shortcut  # Run it with Super+Shift+T from now on
+screen-ocr --remove-shortcut
+```
+
+To use other keys: `screen-ocr --install-shortcut "<Control><Alt>o"`. The shortcut runs the copy of `screen-ocr` that installed it, so run this again after moving or reinstalling it.
+
+Exit codes: 0 when the screen was read, even if there was no usable text to copy; 1 on errors; 2 for invalid options; 130 when the selection is cancelled.
 
 ## Installation & Development
 
@@ -85,17 +106,13 @@ Check the live clipboard (yours is put back afterwards, as plain text if it was 
 python scripts/check_clipboard.py
 ```
 
-Take a screenshot, then print its text and copy it to the clipboard (add `--screen` to read every monitor):
-
-```bash
-python scripts/check_pipeline.py
-```
-
 Verify from outside the repo:
 
 ```bash
 cd ~ && screen-ocr --help
 ```
+
+To test, package and release with GitHub Actions, see [docs/ci-cd.md](docs/ci-cd.md).
 
 ## Coding Agent Guidelines
 
@@ -111,5 +128,5 @@ cd ~ && screen-ocr --help
 - [x] **M2 — Clipboard Verification:** Implement `clipboard.py` and verify clipboard writes plus guards against empty or accidental overwrites.
 - [x] **M3 — OCR Verification:** Implement `ocr.py` and evaluate latency/accuracy against `tests/fixtures/` (dark mode, small fonts, padded crops).
 - [x] **M4 — Capture → OCR:** Connect `capture.py` into `ocr.py` and inspect extracted text + confidence scores before touching the clipboard.
-- [ ] **M5 — OCR → Clipboard:** Wire OCR outputs into `clipboard.py` with confidence filtering and formatting rules.
+- [x] **M5 — OCR → Clipboard:** Wire OCR outputs into `clipboard.py` with confidence filtering and formatting rules.
 - [ ] **M6 — End-to-End Loop & Packaging:** Complete the `capture → ocr → clipboard` CLI flow, verify `pyproject.toml` console script installation from outside the repo, and add a desktop shortcut.

@@ -16,14 +16,24 @@ dependencies = [
     "rapidocr>=3.10,<4",
 ]
 
+[project.urls]
+Repository = "https://github.com/Ryan-McRae/ScreenOCR"
+
+[project.scripts]
+screen-ocr = "screen_ocr.cli:main"
+
 [project.optional-dependencies]
 dev = [
+    "build>=1.2",
     "pytest>=8.0",
     "ruff>=0.8",
 ]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/screen_ocr"]
+
+[tool.hatch.build.targets.sdist]
+include = ["/src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
