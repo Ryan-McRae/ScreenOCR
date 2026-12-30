@@ -17,14 +17,14 @@ A Python-based screen-capture and OCR utility that extracts text from non-copyab
    cli.py (orchestration, exit codes, logging)
     ├──▶ capture.py   ──▶ Host display capture / ROI selector (XDG desktop portal)
     ├──▶ ocr.py       ──▶ Preprocessing + ML OCR engine (e.g., RapidOCR / PaddleOCR)
-    └──▶ clipboard.py ──▶ System clipboard writer (e.g., wl-copy / xclip / pyperclip)
+    └──▶ clipboard.py ──▶ System clipboard writer (wl-clipboard)
 ```
 
 ### Data Flow & Contracts
 
 1. **Capture (`capture.py`):** Produces a normalized image buffer plus metadata (dimensions, scale factor, optional ROI box) or raises a typed `CaptureCancelled` / `CaptureError`. The portal works on Wayland desktops such as GNOME, but does not report the scale factor or ROI position, so both are `None`. On GNOME, selecting a region also copies the image to the clipboard.
 2. **OCR (`ocr.py`):** Applies optional padding/scaling/grayscale preprocessing and returns an `OCRResult(text, confidence, boxes)`. Weights live in user cache (e.g., `~/.cache/screen-ocr/`), not inside source files.
-3. **Clipboard (`clipboard.py`):** Writes non-empty text to the host clipboard via an OS adapter; guards against empty/low-confidence output so you don't overwrite good clipboard contents.
+3. **Clipboard (`clipboard.py`):** Writes non-empty text to the host clipboard via an OS adapter; guards against empty/low-confidence output so you don't overwrite good clipboard contents. Needs the `wl-clipboard` package. It can also save and restore the clipboard, because GNOME's region selector replaces it with the image. Restored rich text comes back as plain text.
 4. **CLI (`cli.py`):** Wires the pipeline, handles cancellation cleanly, and exposes flags like `--region`, `--dry-run`, and `--min-confidence`.
 
 ## Project Layout
@@ -44,9 +44,11 @@ screen-ocr-clipboard/
 ├── tests/
 │   ├── fixtures/              # Sample screenshots (dark mode, dense UI, small ROI)
 │   ├── test_capture.py
+│   ├── test_clipboard.py
 │   └── test_ocr.py
 └── scripts/
     ├── check_capture.py       # Manual capture check on a live desktop
+    ├── check_clipboard.py     # Manual clipboard check on a live desktop
     └── benchmark.py           # Latency & character-error-rate checks
 ```
 
@@ -71,6 +73,12 @@ Try a live capture (`screen` or `region`):
 python scripts/check_capture.py region /tmp/region.png
 ```
 
+Check the live clipboard (yours is put back afterwards, as plain text if it was rich text):
+
+```bash
+python scripts/check_clipboard.py
+```
+
 Verify from outside the repo:
 
 ```bash
@@ -87,8 +95,8 @@ cd ~ && screen-ocr --help
 
 ## Milestones
 
-- [ ] **M1 — Capture Verification:** Implement `capture.py` and verify full-screen, ROI/region selection, cancellation handling, and DPI scaling on the host display server.
-- [ ] **M2 — Clipboard Verification:** Implement `clipboard.py` and verify clipboard writes plus guards against empty or accidental overwrites.
+- [x] **M1 — Capture Verification:** Implement `capture.py` and verify full-screen, ROI/region selection, cancellation handling, and DPI scaling on the host display server.
+- [x] **M2 — Clipboard Verification:** Implement `clipboard.py` and verify clipboard writes plus guards against empty or accidental overwrites.
 - [ ] **M3 — OCR Verification:** Implement `ocr.py` and evaluate latency/accuracy against `tests/fixtures/` (dark mode, small fonts, padded crops).
 - [ ] **M4 — Capture → OCR:** Connect `capture.py` into `ocr.py` and inspect extracted text + confidence scores before touching the clipboard.
 - [ ] **M5 — OCR → Clipboard:** Wire OCR outputs into `clipboard.py` with confidence filtering and formatting rules.
