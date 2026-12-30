@@ -129,4 +129,4 @@ To test, package and release with GitHub Actions, see [docs/ci-cd.md](docs/ci-cd
 - [x] **M3 — OCR Verification:** Implement `ocr.py` and evaluate latency/accuracy against `tests/fixtures/` (dark mode, small fonts, padded crops).
 - [x] **M4 — Capture → OCR:** Connect `capture.py` into `ocr.py` and inspect extracted text + confidence scores before touching the clipboard.
 - [x] **M5 — OCR → Clipboard:** Wire OCR outputs into `clipboard.py` with confidence filtering and formatting rules.
-- [ ] **M6 — End-to-End Loop & Packaging:** Complete the `capture → ocr → clipboard` CLI flow, verify `pyproject.toml` console script installation from outside the repo, and add a desktop shortcut.
+- [x] **M6 — End-to-End Loop & Packaging:** Complete the `capture → ocr → clipboard` CLI flow, verify `pyproject.toml` console script installation from outside the repo, and add a desktop shortcut.
