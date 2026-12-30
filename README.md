@@ -15,14 +15,14 @@ A Python-based screen-capture and OCR utility that extracts text from non-copyab
         │
         ▼
    cli.py (orchestration, exit codes, logging)
-    ├──▶ capture.py   ──▶ Host display capture / ROI selector (e.g., mss / grim+slurp / maim)
+    ├──▶ capture.py   ──▶ Host display capture / ROI selector (XDG desktop portal)
     ├──▶ ocr.py       ──▶ Preprocessing + ML OCR engine (e.g., RapidOCR / PaddleOCR)
     └──▶ clipboard.py ──▶ System clipboard writer (e.g., wl-copy / xclip / pyperclip)
 ```
 
 ### Data Flow & Contracts
 
-1. **Capture (`capture.py`):** Produces a normalized image buffer plus metadata (dimensions, scale factor, optional ROI box) or raises a typed `CaptureCancelled` / `CaptureError`.
+1. **Capture (`capture.py`):** Produces a normalized image buffer plus metadata (dimensions, scale factor, optional ROI box) or raises a typed `CaptureCancelled` / `CaptureError`. The portal works on Wayland desktops such as GNOME, but does not report the scale factor or ROI position, so both are `None`. On GNOME, selecting a region also copies the image to the clipboard.
 2. **OCR (`ocr.py`):** Applies optional padding/scaling/grayscale preprocessing and returns an `OCRResult(text, confidence, boxes)`. Weights live in user cache (e.g., `~/.cache/screen-ocr/`), not inside source files.
 3. **Clipboard (`clipboard.py`):** Writes non-empty text to the host clipboard via an OS adapter; guards against empty/low-confidence output so you don't overwrite good clipboard contents.
 4. **CLI (`cli.py`):** Wires the pipeline, handles cancellation cleanly, and exposes flags like `--region`, `--dry-run`, and `--min-confidence`.
@@ -43,8 +43,10 @@ screen-ocr-clipboard/
 │       └── clipboard.py       # Clipboard adapters
 ├── tests/
 │   ├── fixtures/              # Sample screenshots (dark mode, dense UI, small ROI)
+│   ├── test_capture.py
 │   └── test_ocr.py
 └── scripts/
+    ├── check_capture.py       # Manual capture check on a live desktop
     └── benchmark.py           # Latency & character-error-rate checks
 ```
 
@@ -61,6 +63,12 @@ pip install -e ".[dev]"
 # Global CLI shim (isolated)
 uv tool install .
 # or: pipx install .
+```
+
+Try a live capture (`screen` or `region`):
+
+```bash
+python scripts/check_capture.py region /tmp/region.png
 ```
 
 Verify from outside the repo:
