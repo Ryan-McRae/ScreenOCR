@@ -6,7 +6,8 @@ import pytest
 from PIL import Image
 
 from screen_ocr import cli, clipboard
-from screen_ocr.capture import CaptureCancelled, CaptureResult
+from screen_ocr.capture import CaptureCancelled, CaptureError, CaptureResult
+from screen_ocr.feedback import FeedbackError
 from screen_ocr.ocr import OCRError, OCRResult
 
 SCREENSHOT = Path(__file__).parent / "fixtures" / "Screenshot From 2026-12-30 14-55-21.png"
@@ -104,6 +105,12 @@ def test_ocr_failure_restores_the_clipboard(desktop, monkeypatch):
     assert desktop.clipboard == "original"
 
 
+def test_dry_run_leaves_the_original_clipboard(desktop):
+    for region in (True, False):
+        assert cli.copy_text_from_screen(region=region, dry_run=True) == (desktop.result, False)
+        assert desktop.clipboard == "original"
+
+
 def test_cancelling_does_not_touch_the_clipboard(desktop, monkeypatch):
     def cancel(timeout: float) -> CaptureResult:
         raise CaptureCancelled
@@ -113,3 +120,56 @@ def test_cancelling_does_not_touch_the_clipboard(desktop, monkeypatch):
     with pytest.raises(CaptureCancelled):
         cli.copy_text_from_screen()
     assert desktop.clipboard == "original"
+
+
+@pytest.fixture
+def shown(desktop, monkeypatch) -> list:
+    """What the result window was asked to show."""
+    calls: list = []
+    monkeypatch.setattr(cli, "flash", lambda *details: calls.append(details))
+    monkeypatch.setattr(cli, "flash_error", lambda *details: calls.append(details))
+    return calls
+
+
+def test_command_prints_only_the_text_to_stdout(desktop, shown, capsys):
+    assert cli.main([]) == 0
+    output = capsys.readouterr()
+    assert output.out == "new text\n"
+    assert output.err == "confidence 90%, copied\n"
+    assert shown == [(0.9, True)]
+
+
+def test_command_options_reach_the_pipeline(desktop, shown):
+    assert cli.main(["--screen", "--min-confidence", "0.95", "--no-flash"]) == 0
+    assert desktop.clipboard == "original"
+    assert shown == []
+
+
+@pytest.mark.parametrize(
+    ("raised", "code", "windows"),
+    [(CaptureCancelled("cancelled"), 130, []), (CaptureError("no portal"), 1, [("no portal",)])],
+)
+def test_command_exit_codes(desktop, shown, monkeypatch, raised, code, windows):
+    def fail(timeout: float) -> CaptureResult:
+        raise raised
+
+    monkeypatch.setattr(cli, "capture_region", fail)
+    assert cli.main([]) == code
+    assert shown == windows
+
+
+def test_window_failure_does_not_fail_the_command(desktop, monkeypatch, capsys):
+    def fail(*details: object) -> None:
+        raise FeedbackError("no display")
+
+    monkeypatch.setattr(cli, "flash", fail)
+    assert cli.main([]) == 0
+    assert desktop.clipboard == "new text"
+    assert "warning: no display" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("options", [["--min-confidence", "2"], ["--region", "--screen"]])
+def test_invalid_options_are_rejected(options):
+    with pytest.raises(SystemExit) as caught:
+        cli.main(options)
+    assert caught.value.code == 2

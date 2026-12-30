@@ -3,13 +3,9 @@
 Your clipboard is put back at the end, but rich text comes back as plain text.
 """
 
-import io
 import sys
 
-from PIL import Image
-
 from screen_ocr.clipboard import (
-    ClipboardContent,
     ClipboardError,
     copy_text,
     restore_clipboard,
